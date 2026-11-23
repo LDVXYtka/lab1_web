@@ -5,7 +5,7 @@ const emit = defineEmits(['change'])
 const defaults = {
   name: '', group: '', isu: '', dormitory: '', room: '',
   term_from: '', term_to: '', international: '', note: '', id: '',
-  sort: 'id', order: 'asc', size: '10'
+  sort: 'id', order: 'asc'
 }
 const filters = reactive({ ...defaults })
 
@@ -84,14 +84,6 @@ function reset() {
       <select id="filter-order" v-model="filters.order">
         <option value="asc">По возрастанию</option>
         <option value="desc">По убыванию</option>
-      </select>
-    </div>
-    <div class="form-element">
-      <label for="filter-size">Строк на странице</label>
-      <select id="filter-size" v-model="filters.size">
-        <option value="5">5</option>
-        <option value="10">10</option>
-        <option value="20">20</option>
       </select>
     </div>
     <div class="filter-buttons">

@@ -24,17 +24,11 @@ public class StudentRepository {
         this.dsl = dsl;
     }
 
-    public List<StudentsRecord> findPage(StudentFilter filter, String sort, String order, int page, int size) {
+    public List<StudentsRecord> findStudents(StudentFilter filter, String sort, String order) {
         return dsl.selectFrom(STUDENTS)
                 .where(toCondition(filter))
                 .orderBy(toSortField(sort, order), STUDENTS.ID.asc())
-                .limit(size)
-                .offset((long) (page - 1) * size)
                 .fetch();
-    }
-
-    public int count(StudentFilter filter) {
-        return dsl.fetchCount(STUDENTS, toCondition(filter));
     }
 
     public Optional<StudentsRecord> findById(long id) {

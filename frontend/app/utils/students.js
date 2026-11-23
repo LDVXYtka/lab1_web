@@ -25,11 +25,11 @@ export function createStudents(api, cache, userId) {
   function getStudents(params, signal) {
     const sorted = Object.fromEntries(Object.entries(params).sort(([a], [b]) => a.localeCompare(b)))
     return read('list:' + JSON.stringify(sorted), () => {
-      const filters = Object.keys(params).filter(name => !['page', 'size', 'sort', 'order'].includes(name))
+      const filters = Object.keys(params).filter(name => !['sort', 'order'].includes(name))
       const query = new URLSearchParams(params).toString()
       if (filters.length > 3 || query.length > 4000) {
         const data = { ...params }
-        for (const name of ['id', 'dormitory', 'page', 'size']) {
+        for (const name of ['id', 'dormitory']) {
           if (data[name] !== undefined) data[name] = Number(data[name])
         }
         if (data.international !== undefined) data.international = data.international === 'true'

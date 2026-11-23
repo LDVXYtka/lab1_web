@@ -1,7 +1,5 @@
 package ru.itmo.students.controller;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -27,7 +25,6 @@ import java.time.Duration;
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Пользователи и вход")
 public class AuthController {
 
     private final AuthService authService;
@@ -46,38 +43,32 @@ public class AuthController {
     }
 
     @GetMapping("/csrf")
-    @Operation(summary = "CSRF-токен для заголовка запросов, меняющих данные")
     public CsrfToken csrf(CsrfToken csrfToken) {
         return csrfToken;
     }
 
     @PostMapping("/csrf")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Проверка CSRF перед объединением параллельных запросов")
     public void checkCsrf() {
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Регистрация пользователя с ролью USER")
     public void register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Вход по имени и паролю, токены сохраняются в HttpOnly cookie")
     public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest request) {
         return tokenCookies(authService.login(request));
     }
 
     @PostMapping("/refresh")
-    @Operation(summary = "Новая пара токенов по refresh-токену, старый refresh перестает работать")
     public ResponseEntity<Void> refresh(@CookieValue(name = "lab5RefreshToken", required = false) String refreshToken) {
         return tokenCookies(authService.refresh(refreshToken));
     }
 
     @PostMapping("/logout")
-    @Operation(summary = "Выход, refresh-токен перестает работать")
     public ResponseEntity<Void> logout(@CookieValue(name = "lab5RefreshToken", required = false) String refreshToken) {
         authService.logout(refreshToken);
         return ResponseEntity.noContent()
@@ -87,7 +78,6 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    @Operation(summary = "Текущий пользователь по access-токену")
     public UserResponse me(Authentication authentication) {
         return authService.me(authentication.getName());
     }

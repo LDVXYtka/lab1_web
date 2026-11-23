@@ -2,10 +2,8 @@ package ru.itmo.students.dto;
 
 import java.util.List;
 
-public record StudentPage(
+public record StudentList(
         List<StudentResponse> items,
-        int total,
-        int page,
-        int size
+        int total
 ) {
 }

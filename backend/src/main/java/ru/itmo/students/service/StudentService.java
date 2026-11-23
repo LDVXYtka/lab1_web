@@ -3,10 +3,9 @@ package ru.itmo.students.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.itmo.students.dto.StudentFilter;
-import ru.itmo.students.dto.StudentPage;
+import ru.itmo.students.dto.StudentList;
 import ru.itmo.students.dto.StudentPatchRequest;
 import ru.itmo.students.dto.StudentRequest;
 import ru.itmo.students.dto.StudentResponse;
@@ -37,14 +36,8 @@ public class StudentService {
         this.repository = repository;
     }
 
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public StudentPage findStudents(StudentFilter filter, int page, int size, String sort, String order) {
-        if (page < 1) {
-            throw new BadRequestException("Параметр page должен быть не меньше 1");
-        }
-        if (size < 1 || size > 100) {
-            throw new BadRequestException("Параметр size должен быть от 1 до 100");
-        }
+    @Transactional(readOnly = true)
+    public StudentList findStudents(StudentFilter filter, String sort, String order) {
         if (!SORT_FIELDS.contains(sort)) {
             throw new BadRequestException("Сортировать можно по полям: " + String.join(", ", SORT_FIELDS));
         }
@@ -62,10 +55,10 @@ public class StudentService {
         }
 
         List<StudentResponse> items = new ArrayList<>();
-        for (StudentsRecord student : repository.findPage(filter, sort, order, page, size)) {
+        for (StudentsRecord student : repository.findStudents(filter, sort, order)) {
             items.add(toResponse(student));
         }
-        return new StudentPage(items, repository.count(filter), page, size);
+        return new StudentList(items, items.size());
     }
 
     public StudentResponse findStudent(long id) {

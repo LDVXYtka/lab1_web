@@ -8,7 +8,7 @@ const auth = useAuthStore()
 const { $students } = useNuxtApp()
 const { data, error: initialError } = await useAsyncData(
   'students:list:' + auth.user.id,
-  (_nuxtApp, { signal }) => $students.getStudents({ page: 1, sort: 'id', order: 'asc', size: '10' }, signal)
+  (_nuxtApp, { signal }) => $students.getStudents({ sort: 'id', order: 'asc' }, signal)
 )
 if (initialError.value) {
   throw createError({
@@ -19,20 +19,18 @@ if (initialError.value) {
 
 const students = ref(data.value?.items || [])
 const total = ref(data.value?.total ?? 0)
-const page = ref(1)
-const filters = ref({ sort: 'id', order: 'asc', size: '10' })
+const filters = ref({ sort: 'id', order: 'asc' })
 const loading = ref(false)
 const deleting = ref(false)
 const error = ref('')
 const success = ref('')
 const search = createStudentSearch($students.getStudents)
 const controller = new AbortController()
-const pageCount = computed(() => Math.max(1, Math.ceil(total.value / Number(filters.value.size))))
 let subscription
 let stopEvents
 
 function load(delay = 0) {
-  const params = { page: page.value }
+  const params = {}
   for (const [name, value] of Object.entries(filters.value)) {
     const text = String(value).trim()
     if (text !== '') params[name] = text
@@ -42,13 +40,7 @@ function load(delay = 0) {
 
 function changeFilters(values) {
   filters.value = values
-  page.value = 1
   load(3000)
-}
-
-function changePage(value) {
-  page.value = value
-  load()
 }
 
 async function remove(student) {
@@ -75,10 +67,6 @@ onMounted(() => {
     if (result.data) {
       students.value = result.data.items
       total.value = result.data.total
-      if (page.value > pageCount.value) {
-        page.value = pageCount.value
-        load()
-      }
     }
   })
   load()
@@ -107,11 +95,6 @@ onUnmounted(() => {
     <p v-if="deleting">Удаление студента...</p>
     <StudentTable :students="students" :is-admin="auth.isAdmin" :busy="deleting || loading" @delete="remove" />
     <p v-if="!loading && !error && students.length === 0">Студенты не найдены</p>
-    <div class="pagination">
-      <button type="button" :disabled="loading || page <= 1" @click="changePage(page - 1)">Назад</button>
-      <span>Страница {{ page }} из {{ pageCount }}</span>
-      <button type="button" :disabled="loading || page >= pageCount" @click="changePage(page + 1)">Вперед</button>
-    </div>
   </section>
 </template>
 
@@ -119,14 +102,6 @@ onUnmounted(() => {
 .info-panel {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 1rem 0;
-}
-
-.pagination {
-  display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;

@@ -17,8 +17,6 @@ public record StudentQuery(
         @JsonProperty("term_to") LocalDate termTo,
         Boolean international,
         String note,
-        Integer page,
-        Integer size,
         String sort,
         String order
 ) {
