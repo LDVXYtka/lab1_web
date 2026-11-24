@@ -1,7 +1,7 @@
 <script setup>
 import { useAuthStore } from '~/stores/auth'
 
-definePageMeta({ auth: true, admin: true, title: 'Редактирование студента' })
+definePageMeta({ title: 'Редактирование студента' })
 
 const route = useRoute()
 const auth = useAuthStore()

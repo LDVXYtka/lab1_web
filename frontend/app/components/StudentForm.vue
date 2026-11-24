@@ -111,15 +111,4 @@ function submit(event) {
   </form>
 </template>
 
-<style scoped>
-.form-row {
-  display: flex;
-  gap: 1rem;
-}
-
-@media (max-width: 600px) {
-  .form-row {
-    flex-direction: column;
-  }
-}
-</style>
+<style scoped src="./StudentForm.css"></style>

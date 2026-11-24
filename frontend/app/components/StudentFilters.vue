@@ -92,28 +92,4 @@ function reset() {
   </form>
 </template>
 
-<style scoped>
-.filters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.filter-buttons {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 0.5rem;
-}
-
-@media (max-width: 900px) {
-  .filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-</style>
+<style scoped src="./StudentFilters.css"></style>

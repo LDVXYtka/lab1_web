@@ -36,6 +36,30 @@ function track(state, owner) {
   if (owner.response.writableEnded || owner.response.destroyed) finished()
 }
 
+export async function finishPageSession(event) {
+  for (const original of event.context.authOwner.entries) {
+    const state = original.state
+    let pending
+    do {
+      pending = state.queue
+      await pending
+    } while (state.queue !== pending)
+    if (!state.active) {
+      removeResponseHeader(event, 'set-cookie')
+      return '/login'
+    }
+    const entry = state.current
+    if (entry && entry !== original && entry.response.status === 204) {
+      const current = getResponseHeader(event, 'set-cookie') || []
+      const values = Array.isArray(current) ? current : [current]
+      setResponseHeader(event, 'set-cookie', [
+        ...values.filter(value => !/^lab5(?:Access|Refresh)Token=/.test(value)),
+        ...entry.response.headers.getSetCookie()
+      ])
+    }
+  }
+}
+
 export async function forwardAuth(event, operation, options) {
   if (!['login', 'logout', 'refresh'].includes(operation)) throw createError({ statusCode: 404 })
   const url = useRuntimeConfig(event).backendUrl

@@ -2,7 +2,7 @@
 import { useAuthStore } from '~/stores/auth'
 import { createStudentSearch } from '~/utils/studentSearch'
 
-definePageMeta({ auth: true, title: 'Студенты' })
+definePageMeta({ title: 'Студенты' })
 
 const auth = useAuthStore()
 const { $students } = useNuxtApp()
@@ -98,13 +98,4 @@ onUnmounted(() => {
   </section>
 </template>
 
-<style scoped>
-.info-panel {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 1rem 0;
-}
-</style>
+<style scoped src="./index.css"></style>

@@ -1,5 +1,5 @@
 <script setup>
-definePageMeta({ auth: true, admin: true, title: 'Добавление студента' })
+definePageMeta({ title: 'Добавление студента' })
 </script>
 
 <template>

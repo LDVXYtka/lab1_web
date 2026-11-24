@@ -40,9 +40,4 @@ async function save(value) {
   </section>
 </template>
 
-<style scoped>
-.form-page {
-  max-width: 65rem;
-  margin: 0 auto;
-}
-</style>
+<style scoped src="./StudentEditor.css"></style>

@@ -1,7 +1,7 @@
 <script setup>
 import { useAuthStore } from '~/stores/auth'
 
-definePageMeta({ auth: true, title: 'Карточка студента' })
+definePageMeta({ title: 'Карточка студента' })
 
 const route = useRoute()
 const router = useRouter()
@@ -119,45 +119,4 @@ async function remove() {
   </section>
 </template>
 
-<style scoped>
-dl {
-  padding: 1.5rem;
-  background: #fff;
-  border: 1px solid #aaa;
-  border-radius: 0.2rem;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-}
-
-dt {
-  margin-bottom: 0.3rem;
-  color: #606060;
-}
-
-dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.wide {
-  grid-column: 1 / -1;
-}
-
-.notes {
-  white-space: pre-wrap;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-@media (max-width: 600px) {
-  dl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-</style>
+<style scoped src="./index.css"></style>

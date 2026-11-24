@@ -1,7 +1,7 @@
 <script setup>
 import { useAuthStore } from '~/stores/auth'
 
-definePageMeta({ auth: true, title: 'Профиль' })
+definePageMeta({ title: 'Профиль' })
 
 const auth = useAuthStore()
 const { $session } = useNuxtApp()
@@ -39,35 +39,4 @@ if (import.meta.server && error.value) setResponseStatus(useRequestEvent(), erro
   </section>
 </template>
 
-<style scoped>
-.profile-page {
-  max-width: 65rem;
-  margin: 0 auto;
-}
-
-dl {
-  padding: 1.5rem;
-  background: #fff;
-  border: 1px solid #aaa;
-  border-radius: 0.2rem;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-}
-
-dt {
-  margin-bottom: 0.3rem;
-  color: #606060;
-}
-
-dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 600px) {
-  dl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-</style>
+<style scoped src="./profile.css"></style>

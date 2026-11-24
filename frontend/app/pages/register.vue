@@ -7,7 +7,7 @@ import MessageBox from '../components/MessageBox.vue'
 const { $session } = useNuxtApp()
 
 const router = useRouter()
-definePageMeta({ guest: true, title: 'Регистрация' })
+definePageMeta({ title: 'Регистрация' })
 
 const form = reactive({ username: '', email: '', password: '' })
 const busy = ref(false)
@@ -64,15 +64,4 @@ async function submit() {
   </section>
 </template>
 
-<style scoped>
-.auth-page {
-  max-width: 30rem;
-  margin: 0 auto;
-}
-
-.hint {
-  margin: 0.3rem 0 0;
-  color: #606060;
-  font-size: 0.9rem;
-}
-</style>
+<style scoped src="./register.css"></style>

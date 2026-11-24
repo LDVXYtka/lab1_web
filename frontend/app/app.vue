@@ -49,43 +49,4 @@ async function logout() {
   </main>
 </template>
 
-<style scoped>
-header {
-  padding: 1rem 3vw;
-  border-bottom: 1px solid #ccc;
-  background: #fff;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-h1 {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
-.user-panel {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-main {
-  margin: 3vh auto;
-  padding: 0 3vw;
-}
-
-@media (max-width: 600px) {
-  main {
-    margin: 20px auto;
-    padding: 0 12px;
-  }
-
-  header {
-    padding: 1rem 12px;
-  }
-}
-</style>
+<style scoped src="./app.css"></style>

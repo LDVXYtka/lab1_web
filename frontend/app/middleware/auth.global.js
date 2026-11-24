@@ -1,17 +1,16 @@
-import { useAuthStore } from '~/stores/auth'
+import { getPageAccess, getPageRedirect } from '#shared/pageAccess'
 
 export default defineNuxtRouteMiddleware(async to => {
-  const protectedPage = to.meta.auth
-  const guestPage = to.meta.guest
-  if (!protectedPage && !guestPage) return
+  if (import.meta.server || !to.matched.length) return
+  const access = getPageAccess(to.path)
+  if (!access) return
   const { $session } = useNuxtApp()
-  const auth = useAuthStore()
+  let user
   try {
-    await $session.loadUser()
+    user = await $session.loadUser()
   } catch (error) {
     throw createError({ statusCode: error.status || 503, message: error.message })
   }
-  if (protectedPage && !auth.user) return navigateTo('/login', { replace: true })
-  if (to.meta.admin && !auth.isAdmin) return navigateTo('/', { replace: true })
-  if (guestPage && auth.user) return navigateTo('/', { replace: true })
+  const redirect = getPageRedirect(access, user)
+  if (redirect) return navigateTo(redirect, { replace: true })
 })

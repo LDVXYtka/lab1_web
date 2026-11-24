@@ -8,7 +8,7 @@ const { $session } = useNuxtApp()
 
 const route = useRoute()
 const router = useRouter()
-definePageMeta({ guest: true, title: 'Вход' })
+definePageMeta({ title: 'Вход' })
 
 const form = reactive({ username: '', password: '' })
 const busy = ref(false)
@@ -64,9 +64,4 @@ async function submit() {
   </section>
 </template>
 
-<style scoped>
-.auth-page {
-  max-width: 30rem;
-  margin: 0 auto;
-}
-</style>
+<style scoped src="./login.css"></style>

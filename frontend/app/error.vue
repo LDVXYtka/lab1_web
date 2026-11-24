@@ -14,20 +14,4 @@ defineProps({ error: Object })
   </main>
 </template>
 
-<style scoped>
-header {
-  padding: 1rem 3vw;
-  border-bottom: 1px solid #ccc;
-  background: #fff;
-}
-
-h1 {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
-main {
-  margin: 3vh auto;
-  padding: 0 3vw;
-}
-</style>
+<style scoped src="./error.css"></style>
