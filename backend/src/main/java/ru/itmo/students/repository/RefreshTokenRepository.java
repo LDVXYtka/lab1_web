@@ -39,4 +39,13 @@ public class RefreshTokenRepository {
                 .where(REFRESH_TOKENS.TOKEN_HASH.eq(tokenHash))
                 .execute();
     }
+
+    public Optional<OffsetDateTime> activeUntil(long userId, String tokenHash) {
+        return dsl.select(REFRESH_TOKENS.EXPIRES_AT)
+                .from(REFRESH_TOKENS)
+                .where(REFRESH_TOKENS.USER_ID.eq(userId))
+                .and(REFRESH_TOKENS.TOKEN_HASH.eq(tokenHash))
+                .and(REFRESH_TOKENS.EXPIRES_AT.gt(OffsetDateTime.now()))
+                .fetchOptional(REFRESH_TOKENS.EXPIRES_AT);
+    }
 }

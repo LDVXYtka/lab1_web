@@ -1,10 +1,12 @@
 package ru.itmo.students.exception;
 
+import org.postgresql.util.PSQLException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -15,6 +17,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,6 +36,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ErrorResponse> handleUnauthorized(UnauthorizedException e) {
         return error(HttpStatus.UNAUTHORIZED, e.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleForbidden(AccessDeniedException e) {
+        return error(HttpStatus.FORBIDDEN, e.getMessage(), Map.of());
     }
 
     @ExceptionHandler(NotFoundException.class)
@@ -60,6 +69,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException e) {
+        if (e.getCause() instanceof UnrecognizedPropertyException unknown) {
+            String field = unknown.getPropertyName();
+            return error(HttpStatus.BAD_REQUEST, "Неизвестное поле: " + field, Map.of(field, "Неизвестное поле"));
+        }
+        if (e.getCause() instanceof MismatchedInputException invalid && !invalid.getPath().isEmpty()) {
+            String field = invalid.getPath().getLast().getPropertyName();
+            if (field != null) {
+                return error(HttpStatus.BAD_REQUEST, "Проверьте поле " + field, Map.of(field, "Неверный тип или формат значения"));
+            }
+        }
         return error(HttpStatus.BAD_REQUEST, "Тело запроса должно быть JSON-объектом с полями правильного типа", Map.of());
     }
 
@@ -85,7 +104,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<ErrorResponse> handleDuplicate(DuplicateKeyException e) {
-        log.warn("Нарушена уникальность в БД: {}", e.getMessage());
+        log.warn("Нарушена уникальность записи");
+        if (e.getMostSpecificCause() instanceof PSQLException postgres && postgres.getServerErrorMessage() != null
+                && "students_isu_key".equals(postgres.getServerErrorMessage().getConstraint())) {
+            return error(HttpStatus.CONFLICT, "Студент с таким ИСУ уже есть",
+                    Map.of("isu", "Этот ИСУ уже занят другим студентом"));
+        }
         return error(HttpStatus.CONFLICT, "Запись с такими данными уже есть", Map.of());
     }
 

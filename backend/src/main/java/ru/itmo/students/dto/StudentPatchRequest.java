@@ -41,5 +41,6 @@ public class StudentPatchRequest {
 
     @JsonSetter(nulls = Nulls.FAIL)
     @Size(max = 2000, message = StudentRules.NOTE_MESSAGE)
+    @Pattern(regexp = StudentRules.NOTE, message = StudentRules.NOTE_CONTENT_MESSAGE)
     public String note;
 }

@@ -2,8 +2,8 @@ export function getPageAccess(pathname) {
   const path = pathname.toLowerCase().replace(/\/$/, '')
   if (/\/\.{1,2}(\/|$)/.test(path)) return null
   if (path === '/login' || path === '/register') return 'guest'
-  if (path === '/students/new' || /^\/students\/[^/]+\/edit$/.test(path)) return 'admin'
-  if (path === '' || path === '/profile' || /^\/students\/[^/]+$/.test(path)) return 'user'
+  if (path === '/activity' || path === '/students/new' || /^\/students\/[^/]+\/edit$/.test(path)) return 'admin'
+  if (path === '' || path === '/csv' || path === '/profile' || /^\/students\/[^/]+$/.test(path)) return 'user'
   return null
 }
 

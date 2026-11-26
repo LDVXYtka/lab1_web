@@ -35,6 +35,8 @@ async function logout() {
     <h1>{{ route.meta.title || 'Студенты общежития' }}</h1>
     <nav v-if="auth.user" class="user-panel">
       <NuxtLink to="/" class="button">Студенты</NuxtLink>
+      <NuxtLink to="/csv">CSV</NuxtLink>
+      <NuxtLink v-if="auth.isAdmin" to="/activity">Журнал</NuxtLink>
       <NuxtLink to="/profile">{{ auth.user.username }} ({{ auth.user.role }})</NuxtLink>
       <button type="button" :disabled="busy" @click="logout">{{ busy ? 'Выход...' : 'Выйти' }}</button>
     </nav>
@@ -45,6 +47,7 @@ async function logout() {
   </header>
   <main>
     <MessageBox :text="error" />
+    <AdminNotifications v-if="auth.isAdmin" :key="auth.user.id" :username="auth.user.username" />
     <NuxtPage :page-key="pageRoute => pageRoute.path" />
   </main>
 </template>

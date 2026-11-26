@@ -6,7 +6,7 @@ import org.jooq.Field;
 import org.jooq.SortField;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
-import ru.itmo.students.dto.StudentFilter;
+import ru.itmo.students.dto.StudentQuery;
 import ru.itmo.students.jooq.tables.records.StudentsRecord;
 
 import java.util.List;
@@ -24,25 +24,27 @@ public class StudentRepository {
         this.dsl = dsl;
     }
 
-    public List<StudentsRecord> findStudents(StudentFilter filter, String sort, String order) {
-        return dsl.selectFrom(STUDENTS)
+    public List<StudentsRecord> findStudents(StudentQuery filter) {
+        var query = dsl.selectFrom(STUDENTS)
                 .where(toCondition(filter))
-                .orderBy(toSortField(sort, order), STUDENTS.ID.asc())
-                .fetch();
+                .orderBy(toSortField(filter.sort(), filter.order()), STUDENTS.ID.asc());
+        if (filter.page() == null) return query.fetch();
+        long offset = (long) (filter.page() - 1) * filter.size();
+        return query.limit(filter.size()).offset(offset).fetch();
+    }
+
+    public int count(StudentQuery filter) {
+        return dsl.fetchCount(STUDENTS, toCondition(filter));
+    }
+
+    public void setActor(String username) {
+        dsl.fetch("select set_config('lab6.actor', ?, true)", username);
     }
 
     public Optional<StudentsRecord> findById(long id) {
         return dsl.selectFrom(STUDENTS)
                 .where(STUDENTS.ID.eq(id))
                 .fetchOptional();
-    }
-
-    public boolean existsByIsu(String isu) {
-        return dsl.fetchExists(STUDENTS, STUDENTS.ISU.eq(isu));
-    }
-
-    public boolean existsByIsuAndIdNot(String isu, long id) {
-        return dsl.fetchExists(STUDENTS, STUDENTS.ISU.eq(isu).and(STUDENTS.ID.ne(id)));
     }
 
     public StudentsRecord insert(StudentsRecord student) {
@@ -66,7 +68,7 @@ public class StudentRepository {
                 .execute();
     }
 
-    private Condition toCondition(StudentFilter filter) {
+    private Condition toCondition(StudentQuery filter) {
         Condition condition = DSL.noCondition();
         if (filter.id() != null) {
             condition = condition.and(STUDENTS.ID.eq(filter.id()));

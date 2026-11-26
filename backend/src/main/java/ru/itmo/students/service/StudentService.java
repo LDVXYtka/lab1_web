@@ -3,14 +3,14 @@ package ru.itmo.students.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import ru.itmo.students.dto.StudentFilter;
 import ru.itmo.students.dto.StudentList;
 import ru.itmo.students.dto.StudentPatchRequest;
+import ru.itmo.students.dto.StudentQuery;
 import ru.itmo.students.dto.StudentRequest;
 import ru.itmo.students.dto.StudentResponse;
 import ru.itmo.students.exception.BadRequestException;
-import ru.itmo.students.exception.ConflictException;
 import ru.itmo.students.exception.NotFoundException;
 import ru.itmo.students.exception.ValidationException;
 import ru.itmo.students.jooq.tables.records.StudentsRecord;
@@ -36,29 +36,41 @@ public class StudentService {
         this.repository = repository;
     }
 
-    @Transactional(readOnly = true)
-    public StudentList findStudents(StudentFilter filter, String sort, String order) {
-        if (!SORT_FIELDS.contains(sort)) {
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public StudentList findStudents(StudentQuery query) {
+        if (query.page() != null && query.page() < 1) {
+            throw new BadRequestException("Параметр page должен быть не меньше 1");
+        }
+        if (query.size() != null && (query.size() < 1 || query.size() > 100)) {
+            throw new BadRequestException("Параметр size должен быть от 1 до 100");
+        }
+        if (!SORT_FIELDS.contains(query.sort())) {
             throw new BadRequestException("Сортировать можно по полям: " + String.join(", ", SORT_FIELDS));
         }
-        if (!order.equals("asc") && !order.equals("desc")) {
+        if (!query.order().equals("asc") && !query.order().equals("desc")) {
             throw new BadRequestException("Параметр order должен быть asc или desc");
         }
-        if (filter.id() != null && filter.id() < 1) {
+        if (query.id() != null && query.id() < 1) {
             throw new BadRequestException("ID должен быть положительным числом");
         }
-        if (filter.dormitory() != null && (filter.dormitory() < 1 || filter.dormitory() > 8)) {
+        if (query.dormitory() != null && (query.dormitory() < 1 || query.dormitory() > 8)) {
             throw new BadRequestException("Номер общежития должен быть от 1 до 8");
         }
-        if (filter.termFrom() != null && filter.termTo() != null && filter.termFrom().isAfter(filter.termTo())) {
+        if (query.termFrom() != null && query.termTo() != null && query.termFrom().isAfter(query.termTo())) {
             throw new BadRequestException("Начало периода должно быть не позже конца");
+        }
+        for (String value : new String[] {query.name(), query.group(), query.isu(), query.room(), query.note()}) {
+            if (value != null && value.indexOf('\0') >= 0) {
+                throw new BadRequestException("Удалите нулевой символ из фильтра");
+            }
         }
 
         List<StudentResponse> items = new ArrayList<>();
-        for (StudentsRecord student : repository.findStudents(filter, sort, order)) {
+        for (StudentsRecord student : repository.findStudents(query)) {
             items.add(toResponse(student));
         }
-        return new StudentList(items, items.size());
+        int total = query.page() == null ? items.size() : repository.count(query);
+        return new StudentList(items, total, query.page(), query.size());
     }
 
     public StudentResponse findStudent(long id) {
@@ -66,27 +78,23 @@ public class StudentService {
     }
 
     @Transactional
-    public StudentResponse createStudent(StudentRequest request) {
+    public StudentResponse createStudent(StudentRequest request, String username) {
         checkTerm(request.term());
-        if (repository.existsByIsu(request.isu())) {
-            throw isuTaken();
-        }
         StudentsRecord student = new StudentsRecord();
         fill(student, request);
+        repository.setActor(username);
         StudentsRecord saved = repository.insert(student);
         log.info("Создан студент id={} isu={}", saved.getId(), saved.getIsu());
         return toResponse(saved);
     }
 
     @Transactional
-    public StudentResponse replaceStudent(long id, StudentRequest request) {
+    public StudentResponse replaceStudent(long id, StudentRequest request, String username) {
         getExisting(id);
         checkTerm(request.term());
-        if (repository.existsByIsuAndIdNot(request.isu(), id)) {
-            throw isuTaken();
-        }
         StudentsRecord student = new StudentsRecord();
         fill(student, request);
+        repository.setActor(username);
         StudentsRecord saved = repository.update(id, student);
         if (saved == null) {
             throw new NotFoundException("Студент не найден");
@@ -96,7 +104,7 @@ public class StudentService {
     }
 
     @Transactional
-    public StudentResponse updateStudent(long id, StudentPatchRequest request) {
+    public StudentResponse updateStudent(long id, StudentPatchRequest request, String username) {
         StudentsRecord student = getExisting(id);
         if (request.name != null) {
             student.setName(request.name);
@@ -105,9 +113,6 @@ public class StudentService {
             student.setGroupName(request.group);
         }
         if (request.isu != null) {
-            if (repository.existsByIsuAndIdNot(request.isu, id)) {
-                throw isuTaken();
-            }
             student.setIsu(request.isu);
         }
         if (request.dormitory != null) {
@@ -129,6 +134,7 @@ public class StudentService {
         if (!student.touched()) {
             return toResponse(student);
         }
+        repository.setActor(username);
         StudentsRecord saved = repository.update(id, student);
         if (saved == null) {
             throw new NotFoundException("Студент не найден");
@@ -138,7 +144,8 @@ public class StudentService {
     }
 
     @Transactional
-    public void deleteStudent(long id) {
+    public void deleteStudent(long id, String username) {
+        repository.setActor(username);
         if (repository.delete(id) == 0) {
             throw new NotFoundException("Студент не найден");
         }
@@ -156,11 +163,6 @@ public class StudentService {
             throw new ValidationException("Проверьте поля формы",
                     Map.of("term", "Дата заселения от " + MIN_TERM + " до " + maxTerm));
         }
-    }
-
-    private ConflictException isuTaken() {
-        return new ConflictException("Студент с таким ИСУ уже есть",
-                Map.of("isu", "Этот ИСУ уже занят другим студентом"));
     }
 
     private void fill(StudentsRecord student, StudentRequest request) {

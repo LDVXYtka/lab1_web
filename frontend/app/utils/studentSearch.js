@@ -1,4 +1,4 @@
-import { Observable, Subject, timer, switchMap, map, catchError, of, merge, startWith } from 'rxjs'
+import { Observable, Subject, timer, switchMap, map, catchError, of, auditTime, startWith } from 'rxjs'
 
 export function createStudentSearch(getStudents) {
   function loadStudents(params) {
@@ -18,16 +18,16 @@ export function createStudentSearch(getStudents) {
 
   const changes = new Subject()
   const refresh = new Subject()
+  const loading = { data: null, loading: true, error: '' }
   const results = changes.pipe(
     switchMap(({ params, delay = 0 }) => timer(delay).pipe(
-      switchMap(() => merge(of(null), refresh).pipe(
-        switchMap(() => loadStudents(params).pipe(
-          map(data => ({ data, loading: false, error: '' })),
-          catchError(error => of({ data: null, loading: false, error: error.message })),
-          startWith({ data: null, loading: true, error: '' })
-        ))
+      switchMap(() => refresh.pipe(auditTime(200), startWith(null))),
+      switchMap(() => loadStudents(params).pipe(
+        map(data => ({ data, loading: false, error: '' })),
+        catchError(error => of({ data: null, loading: false, error: error.message })),
+        startWith(loading)
       )),
-      startWith({ data: null, loading: true, error: '' })
+      startWith(loading)
     ))
   )
   return { changes, refresh, results }

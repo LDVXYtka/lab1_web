@@ -15,11 +15,11 @@ const { error, status, refresh } = await useAsyncData('profile', async () => {
   }
 })
 
-if (error.value?.statusCode === 401) await navigateTo('/login', { replace: true })
+if (error.value?.statusCode === 401) await navigateTo('/login?expired=1', { replace: true })
 if (import.meta.client) {
-  watch(() => auth.user, user => {
-    if (!user) navigateTo('/login', { replace: true })
-  }, { immediate: true })
+  watch(error, failure => {
+    if (failure?.statusCode === 401) navigateTo('/login?expired=1', { replace: true })
+  })
 }
 if (import.meta.server && error.value) setResponseStatus(useRequestEvent(), error.value.statusCode || 503)
 </script>

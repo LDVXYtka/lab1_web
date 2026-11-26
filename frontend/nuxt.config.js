@@ -4,7 +4,8 @@ export default defineNuxtConfig({
   modules: ['@pinia/nuxt'],
   css: ['~/assets/styles.css'],
   runtimeConfig: {
-    backendUrl: 'http://localhost:8080'
+    backendUrl: 'http://localhost:8080',
+    realtimeUrl: 'http://realtime:3001'
   },
   app: {
     head: {

@@ -6,7 +6,7 @@ export default defineNuxtPlugin(nuxtApp => {
   const auth = useAuthStore(nuxtApp.$pinia)
   const withAuthLock = (action, signal) => {
     if (navigator.locks) {
-      return navigator.locks.request('lab5-session', { signal }, action)
+      return navigator.locks.request('lab6-session', { signal }, action)
     }
     return action()
   }
@@ -27,7 +27,7 @@ export default defineNuxtPlugin(nuxtApp => {
   }
   let notifyAuthChange = () => {}
   if (import.meta.client) {
-    const key = 'lab5-session-change'
+    const key = 'lab6-session-change'
     const checkSession = event => {
       if (event?.type === 'storage' && event.key !== key) return
       try {

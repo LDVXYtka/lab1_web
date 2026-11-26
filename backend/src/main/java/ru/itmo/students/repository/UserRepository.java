@@ -37,13 +37,13 @@ public class UserRepository {
         return dsl.fetchExists(USERS, USERS.EMAIL.eq(email));
     }
 
-    public UsersRecord insert(String username, String email, String passwordHash, String role) {
+    public boolean insertIfAvailable(String username, String email, String passwordHash, String role) {
         return dsl.insertInto(USERS)
                 .set(USERS.USERNAME, username)
                 .set(USERS.EMAIL, email)
                 .set(USERS.PASSWORD_HASH, passwordHash)
                 .set(USERS.ROLE, role)
-                .returning()
-                .fetchOne();
+                .onConflictDoNothing()
+                .execute() == 1;
     }
 }

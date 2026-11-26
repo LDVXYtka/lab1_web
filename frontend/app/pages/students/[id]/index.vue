@@ -1,5 +1,6 @@
 <script setup>
 import { useAuthStore } from '~/stores/auth'
+import { handlePageError } from '~/utils/pageError'
 
 definePageMeta({ title: 'Карточка студента' })
 
@@ -10,19 +11,13 @@ const nuxtApp = useNuxtApp()
 const { $students } = nuxtApp
 const id = String(route.params.id)
 if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
-  throw createError({ statusCode: 404, message: 'Студент не найден' })
+  throw createError({ statusCode: 404, message: 'Студент не найден', fatal: true })
 }
 const { data: student, error: initialError } = await useAsyncData(
   'students:card:' + auth.user.id + ':' + id,
   (_nuxtApp, { signal }) => $students.getStudent(id, signal)
 )
-if (initialError.value) {
-  const statusCode = initialError.value.statusCode || initialError.value.status || 500
-  throw createError({
-    statusCode,
-    message: statusCode === 404 ? 'Студент не найден' : 'Не удалось загрузить студента'
-  })
-}
+if (initialError.value) await handlePageError(initialError.value, 'Не удалось загрузить студента')
 
 const loading = ref(false)
 const deleting = ref(false)

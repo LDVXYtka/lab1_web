@@ -35,6 +35,7 @@ export function createApi(fetchResponse, withAuthLock = action => action()) {
 
   async function readResponse(response) {
     if (response.status === 204) return null
+    if (response.ok && response.headers.get('content-type')?.startsWith('text/csv')) return response.blob()
     const text = await response.text()
     if (!text && response.ok) return null
     let body
@@ -82,7 +83,10 @@ export function createApi(fetchResponse, withAuthLock = action => action()) {
     }
     signal?.throwIfAborted()
     const options = { method, headers, signal }
-    if (data !== undefined) {
+    if (data instanceof Blob) {
+      headers['Content-Type'] = 'text/csv; charset=utf-8'
+      options.body = data
+    } else if (data !== undefined) {
       headers['Content-Type'] = 'application/json'
       options.body = JSON.stringify(data)
     }

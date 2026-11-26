@@ -1,16 +1,17 @@
 package ru.itmo.students.security;
 
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import ru.itmo.students.repository.UserRepository;
 
 @Component
-public class AdminInitializer implements ApplicationRunner {
+@DependsOnDatabaseInitialization
+public class AdminInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(AdminInitializer.class);
 
@@ -32,8 +33,8 @@ public class AdminInitializer implements ApplicationRunner {
         this.password = password;
     }
 
-    @Override
-    public void run(ApplicationArguments args) {
+    @PostConstruct
+    public void createAdmin() {
         if (users.existsByUsername(username)) {
             return;
         }
@@ -43,7 +44,10 @@ public class AdminInitializer implements ApplicationRunner {
         if (password.length() < 8 || password.length() > 72 || !password.matches("\\p{Graph}+")) {
             throw new IllegalStateException("ADMIN_PASSWORD: от 8 до 72 латинских букв, цифр или знаков без пробелов");
         }
-        users.insert(username, email, passwordEncoder.encode(password), "ADMIN");
-        log.info("Создан администратор {}", username);
+        if (users.insertIfAvailable(username, email, passwordEncoder.encode(password), "ADMIN")) {
+            log.info("Создан администратор {}", username);
+        } else if (!users.existsByUsername(username)) {
+            throw new IllegalStateException("Почта администратора уже зарегистрирована");
+        }
     }
 }

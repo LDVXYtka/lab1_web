@@ -1,9 +1,9 @@
 FROM gradle:8.14.4-jdk21-alpine AS build
 WORKDIR /app
-COPY gradlew build.gradle settings.gradle ./
-COPY gradle ./gradle
+COPY build.gradle settings.gradle ./
 COPY src ./src
-RUN gradle bootJar --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx768m
+RUN --mount=type=cache,target=/home/gradle/.gradle,sharing=locked \
+    gradle bootJar --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx768m
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app

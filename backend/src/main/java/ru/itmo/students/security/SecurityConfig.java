@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -18,6 +19,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
@@ -43,6 +46,8 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -52,11 +57,14 @@ public class SecurityConfig {
     private final JsonMapper jsonMapper;
     private final SecretKey secretKey;
     private final boolean cookieSecure;
+    private final byte[] serviceKey;
 
     public SecurityConfig(JsonMapper jsonMapper, @Value("${jwt.secret}") String secret,
-                          @Value("${cookie.secure}") boolean cookieSecure) {
+                          @Value("${cookie.secure}") boolean cookieSecure, @Value("${SERVICE_KEY}") String serviceKey) {
         this.jsonMapper = jsonMapper;
         this.cookieSecure = cookieSecure;
+        this.serviceKey = serviceKey.getBytes(StandardCharsets.UTF_8);
+        if (serviceKey.isBlank()) throw new IllegalStateException("Заполните SERVICE_KEY");
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
             throw new IllegalStateException("JWT_SECRET должен быть не короче 32 байт в UTF-8");
@@ -69,7 +77,7 @@ public class SecurityConfig {
         AuthenticationEntryPoint unauthorized = (request, response, e) ->
                 writeError(response, 401, "Нужно войти в аккаунт");
         CookieCsrfTokenRepository csrfTokens = new CookieCsrfTokenRepository();
-        csrfTokens.setCookieName("lab5CsrfToken");
+        csrfTokens.setCookieName("lab6CsrfToken");
         csrfTokens.setCookieCustomizer(cookie -> cookie.httpOnly(true).sameSite("Lax").secure(cookieSecure));
         JwtAuthenticationProvider jwtProvider = new JwtAuthenticationProvider(jwtDecoder());
         jwtProvider.setJwtAuthenticationConverter(rolesConverter());
@@ -80,9 +88,16 @@ public class SecurityConfig {
         jwtFilter.setAuthenticationEntryPoint(unauthorized);
         http
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens)
+                        .ignoringRequestMatchers("/internal/student-events/ack")
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/internal/student-events", "/internal/student-events/ack")
+                        .access((user, context) -> {
+                            String key = context.getRequest().getHeader("X-Service-Key");
+                            return new AuthorizationDecision(key != null
+                                    && MessageDigest.isEqual(serviceKey, key.getBytes(StandardCharsets.UTF_8)));
+                        })
                         .requestMatchers(HttpMethod.POST, "/api/auth/csrf", "/api/auth/register", "/api/auth/login",
                                 "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
@@ -130,7 +145,10 @@ public class SecurityConfig {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(TokenService.ISSUER));
+        JwtTimestampValidator timestamps = new JwtTimestampValidator(Duration.ZERO);
+        timestamps.setAllowEmptyExpiryClaim(false);
+        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
+                List.of(timestamps, new JwtIssuerValidator(TokenService.ISSUER))));
         return decoder;
     }
 
@@ -155,7 +173,7 @@ public class SecurityConfig {
         }
         if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
-                if (cookie.getName().equals("lab5AccessToken")) {
+                if (cookie.getName().equals("lab6AccessToken")) {
                     return cookie.getValue();
                 }
             }

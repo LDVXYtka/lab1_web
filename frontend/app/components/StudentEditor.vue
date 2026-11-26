@@ -13,6 +13,13 @@ const controller = new AbortController()
 
 onUnmounted(() => controller.abort())
 
+function clearFieldError(event) {
+  const field = event.target.name
+  if (!fields.value[field]) return
+  delete fields.value[field]
+  if (!Object.keys(fields.value).length) error.value = ''
+}
+
 async function save(value) {
   if (busy.value) return
   busy.value = true
@@ -33,7 +40,7 @@ async function save(value) {
 </script>
 
 <template>
-  <section class="page form-page">
+  <section class="page form-page" @input="clearFieldError">
     <NuxtLink to="/" class="button">Назад к списку</NuxtLink>
     <MessageBox :text="error" />
     <StudentForm :student="student" :busy="busy" :backend-fields="fields" @save="save" />

@@ -1,0 +1,9 @@
+{
+  "name": "student-activity",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "csv-parse": "7.0.3",
+    "ws": "^8.18.0"
+  }
+}

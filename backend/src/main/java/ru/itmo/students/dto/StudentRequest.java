@@ -38,6 +38,7 @@ public record StudentRequest(
         Boolean international,
 
         @Size(max = 2000, message = StudentRules.NOTE_MESSAGE)
+        @Pattern(regexp = StudentRules.NOTE, message = StudentRules.NOTE_CONTENT_MESSAGE)
         String note
 ) {
 }

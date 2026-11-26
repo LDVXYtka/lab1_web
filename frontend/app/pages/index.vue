@@ -1,25 +1,21 @@
 <script setup>
 import { useAuthStore } from '~/stores/auth'
+import { handlePageError } from '~/utils/pageError'
 import { createStudentSearch } from '~/utils/studentSearch'
 
 definePageMeta({ title: 'Студенты' })
 
 const auth = useAuthStore()
 const { $students } = useNuxtApp()
-const { data, error: initialError } = await useAsyncData(
+const pageSize = 25
+const { data: studentPage, error: initialError } = await useAsyncData(
   'students:list:' + auth.user.id,
-  (_nuxtApp, { signal }) => $students.getStudents({ sort: 'id', order: 'asc' }, signal)
+  (_nuxtApp, { signal }) => $students.getStudents({ sort: 'id', order: 'asc', page: 1, size: pageSize }, signal)
 )
-if (initialError.value) {
-  throw createError({
-    statusCode: initialError.value.statusCode || initialError.value.status || 500,
-    message: initialError.value.message || 'Не удалось загрузить студентов'
-  })
-}
+if (initialError.value) await handlePageError(initialError.value, 'Не удалось загрузить студентов')
 
-const students = ref(data.value?.items || [])
-const total = ref(data.value?.total ?? 0)
-const filters = ref({ sort: 'id', order: 'asc' })
+let requestedPage = 1
+let filters = { sort: 'id', order: 'asc' }
 const loading = ref(false)
 const deleting = ref(false)
 const error = ref('')
@@ -29,9 +25,13 @@ const controller = new AbortController()
 let subscription
 let stopEvents
 
+function pageCount(total) {
+  return Math.max(1, Math.ceil(total / pageSize))
+}
+
 function load(delay = 0) {
-  const params = {}
-  for (const [name, value] of Object.entries(filters.value)) {
+  const params = { page: requestedPage, size: pageSize }
+  for (const [name, value] of Object.entries(filters)) {
     const text = String(value).trim()
     if (text !== '') params[name] = text
   }
@@ -39,8 +39,14 @@ function load(delay = 0) {
 }
 
 function changeFilters(values) {
-  filters.value = values
+  filters = values
+  requestedPage = 1
   load(3000)
+}
+
+function changePage(next) {
+  requestedPage = next
+  load()
 }
 
 async function remove(student) {
@@ -64,9 +70,15 @@ onMounted(() => {
   subscription = search.results.subscribe(result => {
     loading.value = result.loading
     error.value = result.error
-    if (result.data) {
-      students.value = result.data.items
-      total.value = result.data.total
+    if (result.error) {
+      studentPage.value = null
+    } else if (result.data) {
+      const lastPage = pageCount(result.data.total)
+      if (result.data.page > lastPage) {
+        changePage(lastPage)
+      } else {
+        studentPage.value = result.data
+      }
     }
   })
   load()
@@ -88,13 +100,19 @@ onUnmounted(() => {
     <MessageBox :text="success" success />
     <StudentFilters @change="changeFilters" />
     <div class="info-panel">
-      <p>Студентов: {{ total }}</p>
+      <p v-if="studentPage">Студентов: {{ studentPage.total }}</p>
+      <button v-if="!studentPage && !loading" type="button" @click="load()">Повторить загрузку</button>
+      <div v-if="studentPage && studentPage.total > pageSize" class="pagination">
+        <button type="button" :disabled="loading || studentPage.page === 1" @click="changePage(studentPage.page - 1)">Назад</button>
+        <span>Страница {{ studentPage.page }} из {{ pageCount(studentPage.total) }}</span>
+        <button type="button" :disabled="loading || studentPage.page >= pageCount(studentPage.total)" @click="changePage(studentPage.page + 1)">Далее</button>
+      </div>
       <NuxtLink v-if="auth.isAdmin" to="/students/new" class="button">Добавить студента</NuxtLink>
     </div>
     <p v-if="loading">Загрузка студентов...</p>
     <p v-if="deleting">Удаление студента...</p>
-    <StudentTable :students="students" :is-admin="auth.isAdmin" :busy="deleting || loading" @delete="remove" />
-    <p v-if="!loading && !error && students.length === 0">Студенты не найдены</p>
+    <StudentTable v-if="studentPage?.items.length" :students="studentPage.items" :is-admin="auth.isAdmin" :busy="deleting || loading" @delete="remove" />
+    <p v-if="!loading && !error && studentPage?.total === 0">Студенты не найдены</p>
   </section>
 </template>
 

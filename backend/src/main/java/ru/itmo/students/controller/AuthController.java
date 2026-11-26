@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import ru.itmo.students.dto.LoginRequest;
+import ru.itmo.students.dto.AdminSession;
 import ru.itmo.students.dto.RegisterRequest;
 import ru.itmo.students.dto.TokenResponse;
 import ru.itmo.students.dto.UserResponse;
@@ -59,21 +62,22 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest request) {
-        return tokenCookies(authService.login(request));
+    public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest request,
+                                     @CookieValue(name = "lab6RefreshToken", required = false) String previousToken) {
+        return tokenCookies(authService.login(request, previousToken));
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<Void> refresh(@CookieValue(name = "lab5RefreshToken", required = false) String refreshToken) {
+    public ResponseEntity<Void> refresh(@CookieValue(name = "lab6RefreshToken", required = false) String refreshToken) {
         return tokenCookies(authService.refresh(refreshToken));
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@CookieValue(name = "lab5RefreshToken", required = false) String refreshToken) {
+    public ResponseEntity<Void> logout(@CookieValue(name = "lab6RefreshToken", required = false) String refreshToken) {
         authService.logout(refreshToken);
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, cookie("lab5AccessToken", "", "/", Duration.ZERO).toString())
-                .header(HttpHeaders.SET_COOKIE, cookie("lab5RefreshToken", "", "/", Duration.ZERO).toString())
+                .header(HttpHeaders.SET_COOKIE, cookie("lab6AccessToken", "", "/", Duration.ZERO).toString())
+                .header(HttpHeaders.SET_COOKIE, cookie("lab6RefreshToken", "", "/", Duration.ZERO).toString())
                 .build();
     }
 
@@ -82,12 +86,18 @@ public class AuthController {
         return authService.me(authentication.getName());
     }
 
+    @GetMapping("/admin-session")
+    public AdminSession adminSession(@AuthenticationPrincipal Jwt accessToken,
+                                    @CookieValue(name = "lab6RefreshToken", required = false) String refreshToken) {
+        return authService.adminSession(accessToken, refreshToken);
+    }
+
     private ResponseEntity<Void> tokenCookies(TokenResponse tokens) {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE,
-                        cookie("lab5AccessToken", tokens.accessToken(), "/", Duration.ofMinutes(accessMinutes)).toString())
+                        cookie("lab6AccessToken", tokens.accessToken(), "/", Duration.ofMinutes(accessMinutes)).toString())
                 .header(HttpHeaders.SET_COOKIE,
-                        cookie("lab5RefreshToken", tokens.refreshToken(), "/", Duration.ofDays(refreshDays)).toString())
+                        cookie("lab6RefreshToken", tokens.refreshToken(), "/", Duration.ofDays(refreshDays)).toString())
                 .build();
     }
 

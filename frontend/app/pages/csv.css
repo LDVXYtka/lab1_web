@@ -1,0 +1,23 @@
+.csv-page {
+  max-width: 52rem;
+}
+
+h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+}
+
+fieldset button {
+  justify-self: start;
+}
+
+.result {
+  margin-top: 1rem;
+  background: white;
+  border: 1px solid #ccc;
+  padding: 1rem;
+}
+
+li + li {
+  margin-top: 0.3rem;
+}

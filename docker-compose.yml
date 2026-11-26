@@ -1,11 +1,11 @@
-name: web-lab5
+name: web-lab6
 
 services:
   db:
     image: postgres:18-alpine
     environment:
-      POSTGRES_DB: ${DB_NAME:-lab5}
-      POSTGRES_USER: ${DB_USER:-lab5}
+      POSTGRES_DB: ${DB_NAME:-lab6}
+      POSTGRES_USER: ${DB_USER:-lab6}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Заполните DB_PASSWORD в .env}
     volumes:
       - postgres_data:/var/lib/postgresql
@@ -18,10 +18,11 @@ services:
   backend:
     build: ./backend
     environment:
-      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-lab5}
-      DB_USER: ${DB_USER:-lab5}
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-lab6}
+      DB_USER: ${DB_USER:-lab6}
       DB_PASSWORD: ${DB_PASSWORD:?Заполните DB_PASSWORD в .env}
       JWT_SECRET: ${JWT_SECRET:?Заполните JWT_SECRET в .env}
+      SERVICE_KEY: ${SERVICE_KEY:?Заполните SERVICE_KEY в .env}
       JWT_ACCESS_MINUTES: ${JWT_ACCESS_MINUTES:-15}
       JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-7}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
@@ -33,21 +34,39 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/api/auth/csrf"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/auth/csrf"]
       interval: 5s
       timeout: 3s
       retries: 20
       start_period: 30s
 
-  frontend:
-    build: ./frontend
+  realtime:
+    build: ./realtime
     environment:
-      NUXT_BACKEND_URL: http://backend:8080
+      JAVA_URL: http://backend:8080
+      SERVICE_KEY: ${SERVICE_KEY:?Заполните SERVICE_KEY в .env}
+      AUDIT_DIR: /data
+    volumes:
+      - activity_data:/data
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  frontend:
+    build: ./frontend
+    environment:
+      NUXT_BACKEND_URL: http://backend:8080
+      NUXT_REALTIME_URL: http://realtime:3001
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/login"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -55,12 +74,15 @@ services:
   nginx:
     image: nginx:stable-alpine
     ports:
-      - "${HTTP_PORT:-8085}:80"
+      - "127.0.0.1:${HTTP_PORT:-8086}:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       frontend:
         condition: service_healthy
+      realtime:
+        condition: service_healthy
 
 volumes:
   postgres_data:
+  activity_data:

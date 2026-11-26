@@ -26,8 +26,11 @@ public class RequestLogFilter extends OncePerRequestFilter {
         try {
             chain.doFilter(request, response);
         } finally {
-            long time = System.currentTimeMillis() - start;
-            log.info("{} {} -> {} ({} ms)", request.getMethod(), request.getRequestURI(), response.getStatus(), time);
+            String path = request.getRequestURI();
+            int status = response.getStatus();
+            if (!path.equals("/internal/student-events") || status != 200) {
+                log.info("{} {} -> {} ({} ms)", request.getMethod(), path, status, System.currentTimeMillis() - start);
+            }
         }
     }
 }

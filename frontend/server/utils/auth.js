@@ -53,7 +53,7 @@ export async function finishPageSession(event) {
       const current = getResponseHeader(event, 'set-cookie') || []
       const values = Array.isArray(current) ? current : [current]
       setResponseHeader(event, 'set-cookie', [
-        ...values.filter(value => !/^lab5(?:Access|Refresh)Token=/.test(value)),
+        ...values.filter(value => !/^lab6(?:Access|Refresh)Token=/.test(value)),
         ...entry.response.headers.getSetCookie()
       ])
     }
@@ -65,7 +65,7 @@ export async function forwardAuth(event, operation, options) {
   const url = useRuntimeConfig(event).backendUrl
   const headers = Object.fromEntries(new Headers(options.headers))
   const cookie = headers.cookie || ''
-  const token = cookie.split(';').map(part => part.trim()).find(part => part.startsWith('lab5RefreshToken='))?.slice('lab5RefreshToken='.length)
+  const token = cookie.split(';').map(part => part.trim()).find(part => part.startsWith('lab6RefreshToken='))?.slice('lab6RefreshToken='.length)
   const key = token ? refreshKey(url, token) : null
   const body = options.body
   const send = async action => {
@@ -116,12 +116,12 @@ export async function forwardAuth(event, operation, options) {
       }
       entry.promise = run(state, async () => {
         if (!state.active) {
-          headers.cookie = headers.cookie.replace(/(^|;\s*)lab5RefreshToken=[^;]*/, '$1lab5RefreshToken=')
+          headers.cookie = headers.cookie.replace(/(^|;\s*)lab6RefreshToken=[^;]*/, '$1lab6RefreshToken=')
         }
         const response = await send('refresh')
         entry.response = response
-        const cookie = response.headers.getSetCookie().find(value => value.startsWith('lab5RefreshToken='))
-        entry.token = cookie?.split(';', 1)[0].slice('lab5RefreshToken='.length)
+        const cookie = response.headers.getSetCookie().find(value => value.startsWith('lab6RefreshToken='))
+        entry.token = cookie?.split(';', 1)[0].slice('lab6RefreshToken='.length)
         if (response.status === 204 && entry.token) {
           state.current = entry
           const nextKey = refreshKey(url, entry.token)
@@ -148,7 +148,7 @@ export async function forwardAuth(event, operation, options) {
       await pending
     } while (state.queue !== pending)
     if (state.active) return state.current.response.clone()
-    headers.cookie = headers.cookie.replace(/(^|;\s*)lab5RefreshToken=[^;]*/, '$1lab5RefreshToken=')
+    headers.cookie = headers.cookie.replace(/(^|;\s*)lab6RefreshToken=[^;]*/, '$1lab6RefreshToken=')
     return send(operation)
   }
 
@@ -160,9 +160,7 @@ export async function forwardAuth(event, operation, options) {
       if (checked.status !== 204) return checked
     }
     return run(state, async () => {
-      if (operation === 'logout') {
-        headers.cookie = headers.cookie.replace(/(^|;\s*)lab5RefreshToken=[^;]*/, '$1lab5RefreshToken=' + (state.current?.token || token))
-      }
+      headers.cookie = headers.cookie.replace(/(^|;\s*)lab6RefreshToken=[^;]*/, '$1lab6RefreshToken=' + (state.current?.token || token))
       const response = await send(operation)
       if (response.status === 204) state.active = false
       return response

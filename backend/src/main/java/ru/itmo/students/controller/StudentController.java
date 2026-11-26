@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-import ru.itmo.students.dto.StudentFilter;
 import ru.itmo.students.dto.StudentList;
 import ru.itmo.students.dto.StudentPatchRequest;
 import ru.itmo.students.dto.StudentQuery;
@@ -36,7 +36,7 @@ public class StudentController {
 
     private static final List<String> QUERY_PARAMETERS = List.of(
             "id", "name", "group", "isu", "dormitory", "room", "term_from", "term_to", "international", "note",
-            "sort", "order");
+            "sort", "order", "page", "size");
 
     private final StudentService service;
     private final StudentEvents events;
@@ -64,6 +64,8 @@ public class StudentController {
                             @RequestParam(required = false) String note,
                             @RequestParam(defaultValue = "id") String sort,
                             @RequestParam(defaultValue = "asc") String order,
+                            @RequestParam(required = false) Integer page,
+                            @RequestParam(required = false) Integer size,
                             HttpServletRequest httpRequest) {
         for (String parameter : httpRequest.getParameterMap().keySet()) {
             if (!QUERY_PARAMETERS.contains(parameter)) {
@@ -75,9 +77,9 @@ public class StudentController {
                 && !List.of("true", "false").contains(internationalValue.trim())) {
             throw new BadRequestException("Фильтр international должен быть true или false");
         }
-        StudentFilter filter = new StudentFilter(id, name, group, isu, dormitory, room, termFrom, termTo,
-                international, note);
-        return service.findStudents(filter, sort, order);
+        StudentQuery query = new StudentQuery(id, name, group, isu, dormitory, room, termFrom, termTo,
+                international, note, sort, order, page, size);
+        return service.findStudents(query);
     }
 
     @RequestMapping
@@ -90,11 +92,7 @@ public class StudentController {
         if (query == null) {
             throw new BadRequestException("Передайте фильтры в теле запроса");
         }
-        StudentFilter filter = new StudentFilter(query.id(), query.name(), query.group(), query.isu(), query.dormitory(),
-                query.room(), query.termFrom(), query.termTo(), query.international(), query.note());
-        String sort = query.sort() == null ? "id" : query.sort();
-        String order = query.order() == null ? "asc" : query.order();
-        return service.findStudents(filter, sort, order);
+        return service.findStudents(query);
     }
 
     @GetMapping("/{id}")
@@ -104,23 +102,23 @@ public class StudentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public StudentResponse create(@Valid @RequestBody StudentRequest request) {
-        return service.createStudent(request);
+    public StudentResponse create(@Valid @RequestBody StudentRequest request, Authentication user) {
+        return service.createStudent(request, user.getName());
     }
 
     @PutMapping("/{id}")
-    public StudentResponse replace(@PathVariable long id, @Valid @RequestBody StudentRequest request) {
-        return service.replaceStudent(id, request);
+    public StudentResponse replace(@PathVariable long id, @Valid @RequestBody StudentRequest request, Authentication user) {
+        return service.replaceStudent(id, request, user.getName());
     }
 
     @PatchMapping("/{id}")
-    public StudentResponse update(@PathVariable long id, @Valid @RequestBody StudentPatchRequest request) {
-        return service.updateStudent(id, request);
+    public StudentResponse update(@PathVariable long id, @Valid @RequestBody StudentPatchRequest request, Authentication user) {
+        return service.updateStudent(id, request, user.getName());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable long id) {
-        service.deleteStudent(id);
+    public void delete(@PathVariable long id, Authentication user) {
+        service.deleteStudent(id, user.getName());
     }
 }

@@ -2,13 +2,16 @@ package ru.itmo.students.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.itmo.students.dto.LoginRequest;
+import ru.itmo.students.dto.AdminSession;
 import ru.itmo.students.dto.RegisterRequest;
 import ru.itmo.students.dto.TokenResponse;
 import ru.itmo.students.dto.UserResponse;
@@ -20,6 +23,7 @@ import ru.itmo.students.jooq.tables.records.UsersRecord;
 import ru.itmo.students.repository.RefreshTokenRepository;
 import ru.itmo.students.repository.UserRepository;
 
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -50,6 +54,11 @@ public class AuthService {
     @Transactional
     public void register(RegisterRequest request) {
         String email = request.email().toLowerCase(Locale.ROOT);
+        String passwordHash = passwordEncoder.encode(request.password());
+        if (users.insertIfAvailable(request.username(), email, passwordHash, "USER")) {
+            log.info("Зарегистрирован пользователь {}", request.username());
+            return;
+        }
         Map<String, String> fields = new LinkedHashMap<>();
         if (users.existsByUsername(request.username())) {
             fields.put("username", "Это имя пользователя уже занято");
@@ -57,16 +66,11 @@ public class AuthService {
         if (users.existsByEmail(email)) {
             fields.put("email", "Эта почта уже зарегистрирована");
         }
-        if (!fields.isEmpty()) {
-            throw new ConflictException("Пользователь с такими данными уже есть", fields);
-        }
-        String passwordHash = passwordEncoder.encode(request.password());
-        UsersRecord user = users.insert(request.username(), email, passwordHash, "USER");
-        log.info("Зарегистрирован пользователь {} с ролью {}", user.getUsername(), user.getRole());
+        throw new ConflictException("Пользователь с такими данными уже есть", fields);
     }
 
     @Transactional
-    public TokenResponse login(LoginRequest request) {
+    public TokenResponse login(LoginRequest request, String previousToken) {
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password()));
@@ -75,6 +79,7 @@ public class AuthService {
             throw new UnauthorizedException("Неверное имя пользователя или пароль");
         }
         UsersRecord user = users.findByUsername(request.username()).orElseThrow();
+        logout(previousToken);
         log.info("Вход пользователя {}", user.getUsername());
         return tokens.issue(user);
     }
@@ -103,5 +108,20 @@ public class AuthService {
         UsersRecord user = users.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Пользователь не найден"));
         return new UserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
+    }
+
+    @Transactional(readOnly = true)
+    public AdminSession adminSession(Jwt accessToken, String refreshToken) {
+        Instant accessExpires = accessToken.getExpiresAt();
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new UnauthorizedException("Сессия истекла, войдите снова");
+        }
+        UsersRecord user = users.findByUsername(accessToken.getSubject())
+                .orElseThrow(() -> new UnauthorizedException("Пользователь не найден"));
+        Instant refreshExpires = refreshTokens.activeUntil(user.getId(), tokens.hash(refreshToken))
+                .orElseThrow(() -> new UnauthorizedException("Сессия истекла, войдите снова"))
+                .toInstant();
+        if (!user.getRole().equals("ADMIN")) throw new AccessDeniedException("Недостаточно прав для этого действия");
+        return new AdminSession(user.getUsername(), user.getRole(), Math.min(accessExpires.toEpochMilli(), refreshExpires.toEpochMilli()));
     }
 }

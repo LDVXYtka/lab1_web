@@ -13,9 +13,11 @@ export default defineEventHandler(async event => {
   const api = createApi(async (path, options) => {
     const headers = new Headers(options.headers)
     headers.set('cookie', [...cookies].map(([name, value]) => name + '=' + value).join('; '))
+    const config = useRuntimeConfig(event)
+    const service = path.split('?', 1)[0] === '/api/activity' ? config.realtimeUrl : config.backendUrl
     const response = path === '/api/auth/refresh'
       ? await forwardAuth(event, 'refresh', { ...options, headers })
-      : await fetch(useRuntimeConfig(event).backendUrl + path, { ...options, headers })
+      : await fetch(service + path, { ...options, headers })
     for (const cookie of response.headers.getSetCookie()) {
       appendResponseHeader(event, 'set-cookie', cookie)
       const pair = cookie.split(';', 1)[0]

@@ -1,8 +1,6 @@
 package ru.itmo.students.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonAnySetter;
-import ru.itmo.students.exception.BadRequestException;
 
 import java.time.LocalDate;
 
@@ -18,11 +16,14 @@ public record StudentQuery(
         Boolean international,
         String note,
         String sort,
-        String order
+        String order,
+        Integer page,
+        Integer size
 ) {
-
-    @JsonAnySetter
-    public void rejectUnknown(String name, Object value) {
-        throw new BadRequestException("Неизвестный фильтр: " + name);
+    public StudentQuery {
+        if (sort == null) sort = "id";
+        if (order == null) order = "asc";
+        if (size != null && page == null) page = 1;
+        if (page != null && size == null) size = 25;
     }
 }
