@@ -92,7 +92,7 @@ public class SecurityConfig {
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/internal/student-events", "/internal/student-events/ack")
+                        .requestMatchers("/internal/student-events", "/internal/student-events/history", "/internal/student-events/ack")
                         .access((user, context) -> {
                             String key = context.getRequest().getHeader("X-Service-Key");
                             return new AuthorizationDecision(key != null

@@ -21,7 +21,7 @@ const server = createServer(async (request, response) => {
     } else if (url.pathname === '/api/activity') {
       requireMethod(request, response, 'GET')
       await adminSession(sessionHeaders(request))
-      response.end(JSON.stringify(readActivity(url.searchParams.get('before'))))
+      response.end(JSON.stringify(await readActivity(url.searchParams.get('before'))))
     } else if (url.pathname === '/api/students/export') {
       requireMethod(request, response, 'GET')
       await exportStudents(request, response)

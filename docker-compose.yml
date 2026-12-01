@@ -45,9 +45,6 @@ services:
     environment:
       JAVA_URL: http://backend:8080
       SERVICE_KEY: ${SERVICE_KEY:?Заполните SERVICE_KEY в .env}
-      AUDIT_DIR: /data
-    volumes:
-      - activity_data:/data
     depends_on:
       backend:
         condition: service_healthy
@@ -85,4 +82,3 @@ services:
 
 volumes:
   postgres_data:
-  activity_data:
